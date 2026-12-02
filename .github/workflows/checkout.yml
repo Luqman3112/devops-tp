@@ -1,0 +1,19 @@
+name: Checkout + ls
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  list-files:
+    name: Checkout et affichage des fichiers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code du dépôt
+        uses: actions/checkout@v7
+      - name: Lister les fichiers à la racine
+        run: ls -la
