@@ -1,0 +1,16 @@
+name: Discord Notification
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Discord notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.WEBHOOK }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'cc {{ EVENT_PAYLOAD.repository.name }}'
