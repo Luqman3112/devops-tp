@@ -1,0 +1,108 @@
+name: 3 - Docker et Tests complets
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tout-tester:
+    name: Lancer Docker et tous les tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: todos_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://app:app@localhost:5432/todos_test
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier le code et compiler (lint, typecheck, build)
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+
+      - name: Base de données et tests
+        run: |
+          npm run db:migrate
+          npm test
+          npm run test:integration
+
+      - name: Exporter le build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mon-app-build
+          path: dist/
+
+  tout-build:
+    name: Récupération du build
+    runs-on: ubuntu-latest
+    needs: tout-tester
+
+    steps:
+      - name: Importer le build depuis le Job 1
+        uses: actions/download-artifact@v4
+        with:
+          name: mon-app-build
+          path: dist/
+
+      - name: Vérifier les fichiers du build
+        run: |
+          echo "Vérification du dossier dist pour ${{ github.repository }}"
+          ls -la dist/
+
+  notif-succes:
+    name: Notification Discord (Succès)
+    runs-on: ubuntu-latest
+    needs: [tout-tester, tout-build]
+    if: needs.tout-build.result == 'success'
+
+    steps:
+      - name: Discord notification succès
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.WEBHOOK }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'cc ${{ github.repository }} : build réussi !'
+
+  notif-erreur:
+    name: Notification Discord (Erreur)
+    runs-on: ubuntu-latest
+    needs: [tout-tester, tout-build]
+    if: needs.tout-build.result == 'failure'
+
+    steps:
+      - name: Discord notification erreur
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.WEBHOOK }}
+        uses: Ilshidur/action-discord@master
+        with:
+          args: 'cc ${{ github.repository }} : erreur sur le build !'
