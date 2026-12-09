@@ -44,22 +44,26 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
 
+      - name: Vérifier le code et compiler (lint, typecheck, build)
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
 
       - name: Base de données et tests
         run: |
           npm run db:migrate
           npm test
           npm run test:integration
-          
+
       - name: Exporter le build
         uses: actions/upload-artifact@v4
         with:
           name: mon-app-build
           path: dist/
 
-  
   tout-build:
-    name: Build de l'application
+    name: Récupération du build
     runs-on: ubuntu-latest
     needs: tout-tester
 
@@ -70,8 +74,5 @@ jobs:
           name: mon-app-build
           path: dist/
 
-      - name: Vérifier le code (lint, typecheck, build)
-        run: |
-          npm run lint
-          npm run typecheck
-          npm run build
+      - name: Vérifier les fichiers du build
+        run: ls -la dist/
