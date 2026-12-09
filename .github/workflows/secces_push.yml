@@ -75,7 +75,9 @@ jobs:
           path: dist/
 
       - name: Vérifier les fichiers du build
-        run: ls -la dist/
+        run: |
+          echo "Simulation d'une erreur de build"
+          exit 1
 
   notif-succes:
     name: Notification Discord (Succès)
